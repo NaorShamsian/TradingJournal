@@ -26,8 +26,9 @@ const filterShape = {
   direction: z.enum(['BUY', 'SELL']).optional(),
 };
 
-/** Optional hook so callers (CLI, API, evals) can see which tools ran. */
+/** Optional hooks so callers (CLI, API, evals) can see which tools run. */
 export type ToolCallLogger = (name: string, input: unknown, output: string) => void;
+export type ToolStartLogger = (name: string, input: unknown) => void;
 
 let currentUnits: Promise<TradeGroup[]> | null = null;
 /** Units are cached for the length of one agent run so every tool sees the same data. */
@@ -38,8 +39,9 @@ export const resetToolData = () => {
 
 const json = (v: unknown) => JSON.stringify(v);
 
-export const buildTools = (log: ToolCallLogger = () => {}) => {
+export const buildTools = (log: ToolCallLogger = () => {}, onStart: ToolStartLogger = () => {}) => {
   const wrap = <I>(name: string, fn: (input: I) => Promise<unknown>) => async (input: I) => {
+    onStart(name, input);
     const out = json(await fn(input));
     log(name, input, out);
     return out;

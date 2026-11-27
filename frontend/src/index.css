@@ -123,3 +123,20 @@
   animation: pasteFlash 1.4s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 
+
+/* Markdown answers from the AI Analyst (Tailwind's base layer resets lists and tables) */
+@layer components {
+  .ai-markdown p { margin: 0.5rem 0; }
+  .ai-markdown p:first-child { margin-top: 0; }
+  .ai-markdown strong { font-weight: 800; }
+  .ai-markdown ul, .ai-markdown ol { margin: 0.5rem 0; padding-inline-start: 1.25rem; }
+  .ai-markdown ul { list-style: disc; }
+  .ai-markdown ol { list-style: decimal; }
+  .ai-markdown li { margin: 0.25rem 0; }
+  .ai-markdown h1, .ai-markdown h2, .ai-markdown h3 { font-weight: 800; margin: 0.75rem 0 0.25rem; }
+  .ai-markdown code { font-family: ui-monospace, monospace; font-size: 0.85em; padding: 0.1rem 0.3rem; border-radius: 0.3rem; background: rgba(100, 116, 139, 0.15); }
+  .ai-markdown table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.8rem; display: block; overflow-x: auto; }
+  .ai-markdown th, .ai-markdown td { border: 1px solid #e2e8f0; padding: 0.35rem 0.6rem; text-align: start; white-space: nowrap; }
+  .ai-markdown th { font-weight: 800; background: rgba(100, 116, 139, 0.08); }
+  .dark .ai-markdown th, .dark .ai-markdown td { border-color: rgba(255, 255, 255, 0.08); }
+}

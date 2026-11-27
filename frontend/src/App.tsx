@@ -10,6 +10,7 @@ import SyncCenter from './pages/SyncCenter';
 import SettingsPage from './pages/Settings';
 import AccountPage from './pages/Account';
 import Payouts from './pages/Payouts';
+import AiAnalyst from './pages/AiAnalyst';
 
 export const App: React.FC = () => {
   return (
@@ -24,6 +25,7 @@ export const App: React.FC = () => {
           <Route path="/sync" element={<SyncCenter />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/payouts" element={<Payouts />} />
+          <Route path="/ai" element={<AiAnalyst />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </SidebarLayout>

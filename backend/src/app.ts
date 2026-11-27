@@ -6,6 +6,7 @@ import statsRouter from './routes/stats';
 import syncRouter from './routes/sync';
 import settingsRouter from './routes/settings';
 import accountsRouter from './routes/accounts';
+import aiRouter from './routes/ai';
 
 // Load environment variables
 dotenv.config();
@@ -26,6 +27,7 @@ app.use('/api/stats', statsRouter);
 app.use('/api/sync', syncRouter);
 app.use('/api/settings', settingsRouter);
 app.use('/api/accounts', accountsRouter);
+app.use('/api/ai', aiRouter);
 
 // Health check
 app.get('/health', (req, res) => {
