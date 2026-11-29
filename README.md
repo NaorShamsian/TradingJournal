@@ -16,6 +16,42 @@ A one-minute walkthrough: performance dashboard, merged vs. per-position trades 
 
 ---
 
+## 🤖 TradeMind: AI Trading Analyst (Claude API)
+
+TradeMind is an AI layer on top of the journal. It answers questions about *your own* trades and writes a weekly coaching review, and it is built so the model cannot make numbers up.
+
+### AI Analyst chat (agent with tools)
+Ask in Hebrew or English, e.g. *"On which weekdays do I lose money?"* or *"Compare this month with last month"*.
+*   **Tool use:** Claude (`claude-opus-5-5`) runs an agent loop over 5 read-only tools: journal overview, performance summary, breakdown by weekday / hour / session / symbol / strategy / mistake tag / emotion / rule-following, list trades (with your notes), and compare periods.
+*   **Same numbers as the dashboard:** the tools read trades through the same grouping layer the dashboard uses (`backend/src/ai/stats.ts`). The model only sees validated tool inputs and outputs, never the database.
+*   **Streaming UI:** answers stream over Server-Sent Events (`POST /api/ai/chat`). The page shows each tool call live, renders markdown tables, and shows tokens and latency per answer.
+*   **Multi-turn:** follow-up questions keep the conversation server-side, replayed exactly as the API returned it.
+*   **Production details:** prompt caching on the system prompt, server-side fallback on safety declines, retry on dropped connections, and a guard for tool calls cut off by `max_tokens`.
+
+### Weekly Review (structured output + grounding check)
+A one-click review of any Monday-Sunday week: a grade, a headline, key metrics, what worked, what hurt, rule breaks, and 1-3 process goals for next week.
+*   **Workflow, not agent:** the code computes every statistic for the week (and the week before) into a flat fact sheet, then makes **one** Claude call whose output must match a Zod schema (structured outputs).
+*   **Every number is checked:** each metric must cite the fact key it came from. `verifyReview()` checks every cited number and trade id against the fact sheet, with no second model call, and the page shows an "all numbers verified" badge.
+*   **Bilingual in one call:** every text field is written in English and Hebrew, so switching the UI language is instant and free.
+*   **Cost:** about 6-8 cents per review. Reviews are cached per week (`GET /api/ai/weekly-review`).
+
+### Tests and evals
+*   `npm run ai:test`: offline checks of the statistics and of the review grounding check. No database, no API calls, no cost.
+*   `npm run ai:selftest`: runs every agent tool against the real database and compares the totals with the dashboard.
+*   `npm run ai:eval`: asks the agent questions whose answers are computed in code and checks that each answer states the right number and used a tool. This one calls the model.
+*   CLI: `npm run ask -- "your question"` and `npm run review -- 2026-11-23`.
+
+```
+ React page ──SSE──► Express /api/ai/chat ──► Claude tool runner ──► read-only tools ──► trade grouping ──► MongoDB
+ React page ──GET──► /api/ai/weekly-review ──► fact sheet (code) ──► 1 structured call ──► verifyReview() ──► cached JSON
+```
+
+Code: [`backend/src/ai/`](backend/src/ai) (agent, tools, stats, weekly review, evals), [`backend/src/routes/ai.ts`](backend/src/routes/ai.ts), [`frontend/src/pages/AiAnalyst.tsx`](frontend/src/pages/AiAnalyst.tsx), [`frontend/src/pages/WeeklyReview.tsx`](frontend/src/pages/WeeklyReview.tsx).
+
+To turn it on, add `ANTHROPIC_API_KEY` to `backend/.env` (see step 2 below). The rest of the journal works without it.
+
+---
+
 ## 🏗️ Architecture & System Design
 
 The application consists of three main components running in a local environment:
@@ -81,6 +117,7 @@ The project is built entirely on modern, type-safe languages and scalable librar
 *   **Mongoose ODM:** MongoDB connection, schema validation, indexing, and indexing optimizations
 *   **Development Tools:** `ts-node-dev` for fast reload, TypeScript compiler
 *   **Validation:** Zod Schema Validation
+*   **AI:** Anthropic TypeScript SDK (Claude tool runner, streaming, structured outputs, prompt caching)
 
 ### 3. Sync Daemon (Python Worker)
 *   **Integration Core:** `MetaTrader5` (Desktop terminal connector package)
@@ -99,6 +136,7 @@ The project is built entirely on modern, type-safe languages and scalable librar
 *   **Full Journal Workshop:** Track mental/emotional trade tags (e.g. FOMO, Greedy, Calm), rate executions (1-10), tag mistakes (e.g. Early Exit, Bad Entry), log strategies, write markdown notes, and attach charts before/after execution.
 *   **Responsive Multi-Sort Ledger:** Easily sort all closed executions by close date, symbol, trade volume, or net profit in ascending or descending directions.
 *   **Monthly Performance Calendar:** A visual grid representation of your trading history. Profits are shown in green, losses in red. Click any calendar date to view the full details of that day's trades.
+*   **AI Analyst and Weekly Review:** ask questions about your trading in Hebrew or English, and get a weekly review whose numbers are checked against your data (see [TradeMind](#-trademind-ai-trading-analyst-claude-api) above).
 
 ---
 
@@ -140,6 +178,8 @@ The project is built entirely on modern, type-safe languages and scalable librar
     PORT=5000
     MONGO_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/trading_journal?retryWrites=true&w=majority
     CLIENT_URL=http://localhost:5173
+    # Optional: enables the AI Analyst and Weekly Review pages
+    ANTHROPIC_API_KEY=your-key-from-console.anthropic.com
     ```
 5. **(Optional) Seed Mock Data:** To test the dashboard immediately with 30 days of realistic trading history, run the seeding script:
     ```bash
@@ -219,5 +259,6 @@ During synchronization, the worker references entry order ticket details in MT5 
 ---
 
 ## 🔒 Security & Data Privacy
-*   **100% Local Data:** Your trading records, notes, and screenshots are stored entirely on your local machine and your private MongoDB Atlas cluster. No trade data is shared.
+*   **Local Data:** Your trading records, notes, and screenshots are stored on your local machine and your private MongoDB Atlas cluster.
+*   **AI features are opt-in:** only when you use the AI Analyst or Weekly Review are the relevant trade statistics and journal notes sent to the Anthropic API to answer you. Screenshots are never sent. Without `ANTHROPIC_API_KEY`, nothing leaves your machine.
 *   **API Security:** Environment configurations (`.env`) containing MongoDB credentials and server ports are listed in `.gitignore` to prevent accidental public disclosure.
