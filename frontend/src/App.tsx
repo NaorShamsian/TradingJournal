@@ -11,6 +11,7 @@ import SettingsPage from './pages/Settings';
 import AccountPage from './pages/Account';
 import Payouts from './pages/Payouts';
 import AiAnalyst from './pages/AiAnalyst';
+import WeeklyReviewPage from './pages/WeeklyReview';
 
 export const App: React.FC = () => {
   return (
@@ -26,6 +27,7 @@ export const App: React.FC = () => {
           <Route path="/account" element={<AccountPage />} />
           <Route path="/payouts" element={<Payouts />} />
           <Route path="/ai" element={<AiAnalyst />} />
+          <Route path="/review" element={<WeeklyReviewPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </SidebarLayout>

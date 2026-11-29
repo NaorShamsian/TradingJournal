@@ -15,6 +15,8 @@ import { randomUUID } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { runTradingAgent, AgentEvent } from '../ai/agent';
+import { generateWeeklyReview, weekStartOf, WeeklyReviewResult } from '../ai/weeklyReview';
+import { loadTradeUnits } from '../services/tradeUnits';
 
 const router = Router();
 
@@ -71,6 +73,40 @@ router.post('/chat', async (req: Request, res: Response) => {
     send('error', { message });
   } finally {
     res.end();
+  }
+});
+
+/**
+ * GET /api/ai/weekly-review?week=YYYY-MM-DD[&refresh=1]
+ * Structured review of the Monday-Sunday week that contains `week` (default: this week),
+ * written in English and Hebrew at once. Cached in memory per week, since each one is a paid model call.
+ */
+const reviewCache = new Map<string, WeeklyReviewResult>();
+const ReviewQuery = z.object({
+  week: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  refresh: z.enum(['0', '1']).optional(),
+});
+
+router.get('/weekly-review', async (req: Request, res: Response) => {
+  const parsed = ReviewQuery.safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ message: 'week must be YYYY-MM-DD' });
+  if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ message: 'ANTHROPIC_API_KEY is not configured on the server' });
+
+  const { refresh } = parsed.data;
+  const weekStart = weekStartOf(parsed.data.week ?? new Date().toISOString().slice(0, 10));
+  const key = weekStart;
+  if (refresh !== '1' && reviewCache.has(key)) return res.json({ cached: true, ...reviewCache.get(key) });
+
+  try {
+    const result = await generateWeeklyReview(await loadTradeUnits(), { week: weekStart });
+    if (result.review) reviewCache.set(key, result);
+    res.json({ cached: false, ...result });
+  } catch (err) {
+    const status = err instanceof Anthropic.APIError ? 502 : 500;
+    res.status(status).json({ message: err instanceof Error ? err.message : 'Unknown error' });
   }
 });
 

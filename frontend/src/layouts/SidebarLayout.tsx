@@ -15,7 +15,8 @@ import {
   ChevronDown,
   Wallet,
   Banknote,
-  Sparkles
+  Sparkles,
+  ClipboardCheck
 } from 'lucide-react';
 import { useThemeLang } from '../context/ThemeLangContext';
 import { api } from '../services/api';
@@ -147,6 +148,7 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({ children }) => {
     { name: t('calendar'), href: '/calendar', icon: Calendar },
     { name: t('analytics'), href: '/analytics', icon: LineChart },
     { name: t('aiAnalyst'), href: '/ai', icon: Sparkles },
+    { name: t('weeklyReview'), href: '/review', icon: ClipboardCheck },
     { name: t('syncCenter'), href: '/sync', icon: RefreshCw },
     { name: t('account'), href: '/account', icon: Wallet },
     { name: t('payouts'), href: '/payouts', icon: Banknote },

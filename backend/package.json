@@ -11,7 +11,10 @@
     "clear": "ts-node-dev src/utils/clear_db.ts",
     "migrate": "ts-node-dev --transpile-only src/utils/migrate_local_to_atlas.ts",
     "ask": "ts-node-dev --transpile-only src/ai/cli.ts",
-    "ai:selftest": "ts-node-dev --transpile-only src/ai/selftest.ts"
+    "ai:selftest": "ts-node-dev --transpile-only src/ai/selftest.ts",
+    "review": "ts-node-dev --transpile-only src/ai/reviewCli.ts",
+    "ai:test": "ts-node-dev --transpile-only src/ai/evals/offline.ts",
+    "ai:eval": "ts-node-dev --transpile-only src/ai/evals/agentEval.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
